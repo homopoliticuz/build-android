@@ -90,7 +90,7 @@ fun OnboardingScreen(initial: AppSettings, onDone: (AppSettings) -> Unit) {
         ) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("ФинГрад", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                    Text("mym", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
                     TextButton(onClick = { onDone(initial.copy(onboarded = true)) }) {
                         Text("Пропустить", color = Color.White.copy(alpha = 0.85f))
                     }

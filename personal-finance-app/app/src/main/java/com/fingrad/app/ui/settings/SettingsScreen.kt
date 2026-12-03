@@ -217,7 +217,7 @@ fun SettingsScreen(settings: AppSettings, actions: FinanceActions, onBack: () ->
             }
             item {
                 Text(
-                    "ФинГрад 1.0",
+                    "mym 1.0",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

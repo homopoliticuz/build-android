@@ -41,7 +41,7 @@ class PriceService {
             conn.connectTimeout = 10_000
             conn.readTimeout = 10_000
             conn.setRequestProperty("Accept", "application/json")
-            conn.setRequestProperty("User-Agent", "FinGrad-Android")
+            conn.setRequestProperty("User-Agent", "mym-Android")
             val code = conn.responseCode
             if (code !in 200..299) error("HTTP $code")
             conn.inputStream.bufferedReader().use { it.readText() }
