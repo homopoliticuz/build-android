@@ -1,6 +1,7 @@
 package com.fingrad.app.data.db
 
 import androidx.compose.runtime.Immutable
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -16,6 +17,8 @@ data class TxEntity(
     val note: String = "",
     val timestamp: Long,
     val source: Int = 0,
+    /** Id of the bill or loan this payment belongs to, 0 for ordinary operations. */
+    @ColumnInfo(defaultValue = "0") val refId: Long = 0,
 )
 
 /** A savings pot. [saved] is the current amount in the pot, [target] is 0 for open-ended pots. */
@@ -100,4 +103,33 @@ data class BillEntity(
     val day: Int,
     val lastPaidPeriod: Int = 0,
     val active: Boolean = true,
+    /** [com.fingrad.app.domain.UtilityKind] id: which part of the house this bill belongs to. */
+    @ColumnInfo(defaultValue = "other") val kind: String = "other",
+    /** 0 for a monthly bill, 1..12 for a yearly one (e.g. property tax) due in that month. */
+    @ColumnInfo(defaultValue = "0") val dueMonth: Int = 0,
+)
+
+/** Someone's birthday. [year] is 0 when unknown. */
+@Immutable
+@Entity(tableName = "birthdays")
+data class BirthdayEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val day: Int,
+    val month: Int,
+    val year: Int = 0,
+    val note: String = "",
+    /** Remind this many days in advance (plus the day before and the day itself). */
+    val remindDays: Int = 3,
+)
+
+/** Planner entry. [date] is an epoch day, null for an undated note. */
+@Immutable
+@Entity(tableName = "notes")
+data class NoteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val text: String,
+    val done: Boolean = false,
+    val date: Long? = null,
+    val createdAt: Long,
 )

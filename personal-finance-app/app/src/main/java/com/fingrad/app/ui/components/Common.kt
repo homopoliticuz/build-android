@@ -1,461 +1,473 @@
 package com.fingrad.app.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import com.fingrad.app.data.db.TxEntity
-import com.fingrad.app.domain.Category
-import com.fingrad.app.domain.Currency
-import com.fingrad.app.domain.Dates
-import com.fingrad.app.domain.Money
-import com.fingrad.app.ui.iso.darken
-import com.fingrad.app.ui.iso.lighten
 import com.fingrad.app.ui.theme.LocalDarkTheme
-import com.fingrad.app.ui.theme.Palette
 
-private val CardShape = RoundedCornerShape(26.dp)
+val PanelShape = RoundedCornerShape(22.dp)
 
-/** White rounded card with a soft blue shadow. */
+/** Flat white panel: the only container style in the app. */
 @Composable
-fun FgCard(
+fun Panel(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    padding: Dp = 18.dp,
+    padding: Dp = 16.dp,
+    color: Color = MaterialTheme.colorScheme.surface,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val dark = LocalDarkTheme.current
     Column(
         modifier
-            .shadow(
-                elevation = if (dark) 0.dp else 14.dp,
-                shape = CardShape,
-                ambientColor = Palette.Blue.copy(alpha = 0.16f),
-                spotColor = Palette.Blue.copy(alpha = 0.22f),
-            )
-            .clip(CardShape)
-            .background(MaterialTheme.colorScheme.surface)
+            .fillMaxWidth()
+            .clip(PanelShape)
+            .background(color)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
     )
 }
 
-/** Card with a vivid gradient background, used for hero blocks. */
+/** A section screen: back arrow, title, optional "+" in the section colour, scrolling content. */
 @Composable
-fun GradientCard(
-    colors: List<Color>,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    padding: Dp = 20.dp,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier
-            .shadow(16.dp, CardShape, ambientColor = colors.first().copy(alpha = 0.4f), spotColor = colors.first().copy(alpha = 0.5f))
-            .clip(CardShape)
-            .background(Brush.linearGradient(colors))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(padding),
-        content = content,
-    )
-}
-
-/** Infographic-style colour banner with white caps text. */
-@Composable
-fun Banner(text: String, color: Color, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    Row(
-        modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Brush.horizontalGradient(listOf(color, color.lighten(0.15f))))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(
-            text.uppercase(),
-            color = Color.White,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 12.sp,
-            letterSpacing = 0.6.sp,
-        )
-    }
-}
-
-@Composable
-fun SectionTitle(
+fun SectionScreen(
     title: String,
-    modifier: Modifier = Modifier,
-    action: String? = null,
-    onAction: (() -> Unit)? = null,
+    accent: Color,
+    onBack: () -> Unit,
+    onAdd: (() -> Unit)? = null,
+    content: LazyListScope.() -> Unit,
 ) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.weight(1f),
-        )
-        if (action != null && onAction != null) {
-            TextButton(onClick = onAction) { Text(action, fontWeight = FontWeight.Bold) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") }
+            Text(
+                title,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (onAdd != null) AddButton(accent, onAdd)
+        }
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            content()
+            item { Spacer(Modifier.navigationBarsPadding()) }
         }
     }
 }
 
-fun contentColorFor(bg: Color): Color = if (bg.luminance() > 0.62f) Palette.Navy else Color.White
-
 @Composable
-fun IconBadge(icon: ImageVector, color: Color, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+fun AddButton(color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(color)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.Rounded.Add, "Добавить", tint = Color.White) }
+}
+
+/** Icon on a soft tinted circle. */
+@Composable
+fun IconDot(icon: ImageVector, color: Color, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(color.lighten(0.18f), color.darken(0.06f)))),
+            .background(tint(color)),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = color, modifier = Modifier.size(size * 0.5f)) }
+}
+
+/** Short text (a coin ticker) on a soft tinted circle. */
+@Composable
+fun TextDot(text: String, color: Color, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(tint(color)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, tint = contentColorFor(color), modifier = Modifier.size(size * 0.52f))
+        AutoText(text.take(4), Modifier.padding(horizontal = 4.dp), color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 
+/** Soft background tint of a colour that works in both themes. */
 @Composable
-fun CategoryBadge(category: Category, modifier: Modifier = Modifier, size: Dp = 44.dp) =
-    IconBadge(category.icon, category.color, modifier, size)
+fun tint(color: Color): Color = color.copy(alpha = if (LocalDarkTheme.current) 0.22f else 0.12f)
 
-/** One transaction line. */
+/** Small muted caption. */
 @Composable
-fun TxRow(tx: TxEntity, currency: Currency, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val c = Category.of(tx.category)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CategoryBadge(c, size = 42.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+fun Caption(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(text, modifier, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/** Heading above a group of panels. */
+@Composable
+fun GroupTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        if (action != null && onAction != null) {
             Text(
-                if (tx.note.isNotBlank() && c == Category.OTHER_EXPENSE) tx.note else c.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val sub = buildString {
-                append(Dates.time(tx.timestamp))
-                if (tx.note.isNotBlank() && c != Category.OTHER_EXPENSE) append(" · ").append(tx.note)
-            }
-            Text(
-                sub,
-                style = MaterialTheme.typography.bodySmall,
+                action,
+                Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onAction)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            Money.format(if (tx.income) tx.amount else -tx.amount, currency, showPlus = true),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = if (tx.income) Palette.Income else MaterialTheme.colorScheme.onSurface,
-        )
     }
 }
 
-/** Big infographic number with a caption. */
+/** Label above a number. */
 @Composable
-fun BigNumber(
-    value: String,
-    label: String,
-    color: Color,
-    modifier: Modifier = Modifier,
-    size: Int = 22,
-    align: Alignment.Horizontal = Alignment.Start,
-) {
-    Column(modifier, horizontalAlignment = align) {
-        AutoText(
-            value,
-            color = color,
-            fontWeight = FontWeight.Black,
-            fontSize = size.sp,
-            letterSpacing = (-0.4).sp,
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            textAlign = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start,
-        )
+fun Stat(label: String, value: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, size: TextUnit = 17.sp) {
+    Column(modifier) {
+        Caption(label)
+        Spacer(Modifier.height(2.dp))
+        AutoText(value, fontSize = size, fontWeight = FontWeight.Bold, color = color)
     }
 }
 
-/** Rounded progress line with gradient fill. */
+/** Thin rounded progress line. */
 @Composable
-fun ProgressLine(
-    progress: Float,
-    color: Color,
-    modifier: Modifier = Modifier,
-    height: Dp = 10.dp,
-) {
-    val p by animateFloatAsState(progress.coerceIn(0f, 1f), tween(800), label = "progress")
+fun Bar(progress: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp) {
     Box(
         modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(height))
+            .clip(RoundedCornerShape(50))
             .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
-        if (p > 0f) {
-            Box(
-                Modifier
-                    .fillMaxWidth(p)
-                    .height(height)
-                    .clip(RoundedCornerShape(height))
-                    .background(Brush.horizontalGradient(listOf(color.lighten(0.2f), color))),
-            )
-        }
+        Box(
+            Modifier
+                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                .height(height)
+                .clip(RoundedCornerShape(50))
+                .background(color),
+        )
     }
 }
 
-/** Small status chip. */
+/** One line of a list: icon, title and subtitle, value on the right. */
 @Composable
-fun Chip(text: String, color: Color, modifier: Modifier = Modifier, filled: Boolean = false) {
-    Text(
-        text,
-        modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (filled) color else color.copy(alpha = if (LocalDarkTheme.current) 0.22f else 0.14f))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        color = when {
-            filled -> contentColorFor(color)
-            LocalDarkTheme.current -> color.lighten(0.35f)
-            else -> color.darken(0.1f)
-        },
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        fontWeight = FontWeight.ExtraBold,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-/** Screen header with optional back arrow. */
-@Composable
-fun ScreenHeader(
+fun ItemRow(
+    icon: ImageVector,
+    color: Color,
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    onBack: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
+    value: String? = null,
+    valueColor: Color = Color.Unspecified,
+    onClick: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier
             .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(start = if (onBack != null) 8.dp else 20.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
+            .clip(RoundedCornerShape(14.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад")
-            }
-            Spacer(Modifier.width(4.dp))
-        }
+        if (leading != null) leading() else IconDot(icon, color)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        actions()
+        if (value != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(value, style = MaterialTheme.typography.titleSmall, color = valueColor, maxLines = 1)
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            trailing()
+        }
     }
 }
 
+/** Pill selector, e.g. "Я должен | Мне должны". */
 @Composable
-fun PeriodSwitcher(title: String, onPrev: () -> Unit, onNext: () -> Unit, modifier: Modifier = Modifier, canNext: Boolean = true) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(onClick = onPrev) { Icon(Icons.Rounded.ChevronLeft, "Назад") }
-        Text(
-            title,
-            modifier = Modifier.weight(1f),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.ExtraBold,
-        )
-        FilledTonalIconButton(
-            onClick = onNext,
-            enabled = canNext,
-            colors = IconButtonDefaults.filledTonalIconButtonColors(),
-        ) { Icon(Icons.Rounded.ChevronRight, "Вперёд") }
-    }
-}
-
-/** Pill toggle with a sliding coloured selection. */
-@Composable
-fun PillToggle(
-    options: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    colors: List<Color> = List(options.size) { Palette.Blue },
-) {
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(50))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEachIndexed { i, label ->
             val active = i == selected
-            val bg by animateColorAsState(if (active) colors[i] else Color.Transparent, label = "pill")
-            Box(
+            Text(
+                label,
                 Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(50))
-                    .background(bg)
+                    .background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent)
                     .clickable { onSelect(i) }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    color = if (active) contentColorFor(colors[i]) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                )
-            }
+                    .padding(vertical = 9.dp),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
         }
     }
 }
 
+/** Selectable chip. */
 @Composable
-fun EmptyState(
-    title: String,
-    text: String,
-    modifier: Modifier = Modifier,
-    art: @Composable () -> Unit = {},
-) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(vertical = 18.dp, horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+fun Pick(text: String, selected: Boolean, color: Color, onClick: () -> Unit, icon: ImageVector? = null) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) color else MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        art()
-        Spacer(Modifier.height(10.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(4.dp))
+        if (icon != null) {
+            Icon(icon, null, Modifier.size(16.dp), tint = if (selected) onColor(color) else color)
+            Spacer(Modifier.width(6.dp))
+        }
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) onColor(color) else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
         )
     }
 }
 
-/** Legend row: colour dot, label, value and share. */
+/** Readable text colour on top of [color]. */
+fun onColor(color: Color): Color = if (color.luminance() > 0.55f) Color(0xFF17191C) else Color.White
+
+/** Small status label. */
 @Composable
-fun LegendRow(
-    color: Color,
-    label: String,
-    value: String,
-    percent: Int,
-    modifier: Modifier = Modifier,
-    highlighted: Boolean = false,
-    onClick: (() -> Unit)? = null,
-) {
-    Column(
+fun Tag(text: String, color: Color, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(tint(color))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        color = color,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+    )
+}
+
+/** Quiet placeholder for an empty list. */
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (highlighted) color.copy(alpha = 0.12f) else Color.Transparent)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(vertical = 18.dp),
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Full-width action button in a section colour. */
+@Composable
+fun ActionButton(text: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, filled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = if (filled) {
+            ButtonDefaults.buttonColors(containerColor = color, contentColor = onColor(color))
+        } else {
+            ButtonDefaults.buttonColors(containerColor = tint(color), contentColor = color)
+        },
+        contentPadding = PaddingValues(horizontal = 16.dp),
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+}
+
+/** Bottom sheet with a form: fields use the phone's own keyboard. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FormSheet(
+    title: String,
+    accent: Color,
+    confirm: String,
+    enabled: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    onDelete: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = state,
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(12.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(color),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "$percent%",
-                color = color.darken(0.1f),
-                fontWeight = FontWeight.Black,
-                fontSize = 14.sp,
-                modifier = Modifier.width(44.dp),
-                textAlign = TextAlign.End,
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (onDelete != null) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Rounded.DeleteOutline, "Удалить", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            content()
+            ActionButton(
+                confirm,
+                accent,
+                onClick = {
+                    onConfirm()
+                    onDismiss()
+                },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(Modifier.height(4.dp))
-        ProgressLine(percent / 100f, color, height = 6.dp)
+    }
+}
+
+/** Bottom sheet with details and actions, without a confirm button. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InfoSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = state,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 2)
+                if (onEdit != null) {
+                    IconButton(onClick = onEdit) {
+                        Icon(Icons.Rounded.Edit, "Изменить", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (onDelete != null) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Rounded.DeleteOutline, "Удалить", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            content()
+        }
+    }
+}
+
+/** Two numbers side by side inside a sheet or panel. */
+@Composable
+fun StatRow(vararg stats: Pair<String, String>, color: Color = Color.Unspecified) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        stats.forEach { (label, value) -> Stat(label, value, Modifier.weight(1f), color = color, size = 16.sp) }
     }
 }
 

@@ -125,3 +125,36 @@ interface BillDao {
     @Query("DELETE FROM bills")
     suspend fun clear()
 }
+
+@Dao
+interface BirthdayDao {
+    @Query("SELECT * FROM birthdays ORDER BY month ASC, day ASC, name ASC")
+    fun observeAll(): Flow<List<BirthdayEntity>>
+
+    @Upsert
+    suspend fun upsert(b: BirthdayEntity): Long
+
+    @Delete
+    suspend fun delete(b: BirthdayEntity)
+
+    @Query("DELETE FROM birthdays")
+    suspend fun clear()
+}
+
+@Dao
+interface NoteDao {
+    @Query("SELECT * FROM notes ORDER BY done ASC, date IS NULL, date ASC, createdAt DESC")
+    fun observeAll(): Flow<List<NoteEntity>>
+
+    @Upsert
+    suspend fun upsert(n: NoteEntity): Long
+
+    @Delete
+    suspend fun delete(n: NoteEntity)
+
+    @Query("DELETE FROM notes WHERE done = 1")
+    suspend fun clearDone()
+
+    @Query("DELETE FROM notes")
+    suspend fun clear()
+}

@@ -40,19 +40,9 @@ fun polygon(pts: List<Offset>): Path = Path().apply {
 fun polygon(a: Offset, b: Offset, c: Offset): Path = polygon(listOf(a, b, c))
 fun polygon(a: Offset, b: Offset, c: Offset, d: Offset): Path = polygon(listOf(a, b, c, d))
 
-private fun verticalSpan(pts: List<Offset>): Pair<Float, Float> {
-    var lo = Float.MAX_VALUE
-    var hi = -Float.MAX_VALUE
-    for (p in pts) {
-        lo = min(lo, p.y)
-        hi = max(hi, p.y)
-    }
-    return lo to max(hi, lo + 1f)
-}
-
 /**
- * Draws an axis-aligned box. Visible faces: top, "left" (facing +y) and "right" (facing +x).
- * Faces get gentle gradients and a light rim so the shapes look crisp and juicy.
+ * Draws an axis-aligned box with flat shading: light top, mid "left" face (facing +y),
+ * dark "right" face (facing +x). Flat faces keep the illustrations calm and readable.
  */
 fun DrawScope.isoBox(
     iso: IsoProjection,
@@ -60,8 +50,10 @@ fun DrawScope.isoBox(
     w: Float, d: Float, h: Float,
     color: Color,
     alpha: Float = 1f,
-    topColor: Color = color.lighten(0.32f),
-    rim: Boolean = true,
+    topColor: Color = color.lighten(0.22f),
+    rim: Boolean = false,
+    leftColor: Color = color,
+    rightColor: Color = color.darken(0.18f),
 ) {
     val x1 = x + w
     val y1 = y + d
@@ -70,19 +62,14 @@ fun DrawScope.isoBox(
     val r = listOf(iso.p(x1, y1, z), iso.p(x1, y, z), iso.p(x1, y, z1), iso.p(x1, y1, z1))
     val t = listOf(iso.p(x, y, z1), iso.p(x1, y, z1), iso.p(x1, y1, z1), iso.p(x, y1, z1))
     if (h > 0.001f) {
-        val left = polygon(l)
-        val (lTop, lBottom) = verticalSpan(l)
-        drawPath(left, Brush.verticalGradient(listOf(color.lighten(0.06f), color.darken(0.08f)), lTop, lBottom), alpha)
-        val right = polygon(r)
-        val (rTop, rBottom) = verticalSpan(r)
-        drawPath(right, Brush.verticalGradient(listOf(color.darken(0.20f), color.darken(0.34f)), rTop, rBottom), alpha)
+        drawPath(polygon(l), leftColor, alpha)
+        drawPath(polygon(r), rightColor, alpha)
     }
     drawPath(polygon(t), topColor, alpha)
     if (rim) {
-        val sw = max(1f, iso.unit * 0.025f)
-        drawLine(Color.White.copy(alpha = 0.55f * alpha), t[3], t[2], sw)
-        drawLine(Color.White.copy(alpha = 0.40f * alpha), t[2], t[1], sw)
-        if (h > 0.001f) drawLine(Color.White.copy(alpha = 0.22f * alpha), r[0], r[3], sw)
+        val sw = max(1f, iso.unit * 0.02f)
+        drawLine(Color.White.copy(alpha = 0.5f * alpha), t[3], t[2], sw)
+        drawLine(Color.White.copy(alpha = 0.35f * alpha), t[2], t[1], sw)
     }
 }
 

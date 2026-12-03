@@ -2,6 +2,8 @@ package com.fingrad.app
 
 import com.fingrad.app.data.FinanceData
 import com.fingrad.app.data.db.BillEntity
+import com.fingrad.app.data.db.BirthdayEntity
+import com.fingrad.app.data.db.NoteEntity
 import com.fingrad.app.data.db.CryptoEntity
 import com.fingrad.app.data.db.DebtEntity
 import com.fingrad.app.data.db.GoalEntity
@@ -67,8 +69,9 @@ object SampleData {
         val goals = listOf(
             GoalEntity(1, "Новый iPhone", 15_000_000_00, 9_600_000_00, "phone", 0, Dates.startOf(today.plusMonths(4)), false, ts(today.minusMonths(5), 10)),
             GoalEntity(2, "Отпуск в Турции", 25_000_000_00, 6_200_000_00, "travel", 1, Dates.startOf(today.plusMonths(7)), false, ts(today.minusMonths(3), 10)),
-            GoalEntity(3, "Подушка безопасности", 36_000_000_00, 30_500_000_00, "shield", 2, null, false, ts(today.minusMonths(12), 10)),
+            GoalEntity(3, "Амортизационный фонд", 0, 18_500_000_00, "shield", 0, null, false, ts(today.minusMonths(12), 10)),
             GoalEntity(4, "Ноутбук для учёбы", 8_000_000_00, 8_000_000_00, "laptop", 3, null, false, ts(today.minusMonths(6), 10)),
+            GoalEntity(5, "На ремонт", 0, 4_200_000_00, "shield", 0, null, false, ts(today.minusMonths(4), 10)),
         )
         val ops = listOf(
             SavingsOpEntity(1, 1, 1_500_000_00, ts(today.minusDays(8), 12)),
@@ -94,11 +97,33 @@ object SampleData {
         )
         val period = Dates.period(today)
         val bills = listOf(
-            BillEntity(1, "Аренда", 3_000_000_00, Category.RENT.id, 1, period),
-            BillEntity(2, "Свет", 180_000_00, Category.UTILITIES.id, 10, period),
-            BillEntity(3, "Газ", 120_000_00, Category.UTILITIES.id, 15, 0),
-            BillEntity(4, "Интернет", 150_000_00, Category.INTERNET.id, 20, 0),
-            BillEntity(5, "Мобильная связь", 70_000_00, Category.INTERNET.id, 25, 0),
+            BillEntity(1, "Квартплата", 3_000_000_00, Category.RENT.id, 1, period, kind = "housing"),
+            BillEntity(2, "Свет", 180_000_00, Category.UTILITIES.id, 10, period, kind = "electricity"),
+            BillEntity(3, "Газ", 120_000_00, Category.UTILITIES.id, 15, 0, kind = "gas"),
+            BillEntity(4, "Холодная вода", 65_000_00, Category.UTILITIES.id, 19, 0, kind = "cold_water"),
+            BillEntity(5, "Горячая вода", 140_000_00, Category.UTILITIES.id, 25, 0, kind = "hot_water"),
+            BillEntity(6, "Отопление", 210_000_00, Category.UTILITIES.id, 25, 0, kind = "heating"),
+            BillEntity(7, "Интернет", 150_000_00, Category.INTERNET.id, 20, 0, kind = "internet"),
+            BillEntity(8, "Мусор", 25_000_00, Category.UTILITIES.id, 28, period, kind = "garbage"),
+            BillEntity(9, "Налог на имущество", 450_000_00, Category.TAXES.id, 1, period, kind = "tax", dueMonth = 12),
+            BillEntity(10, "Мобильная связь", 70_000_00, Category.INTERNET.id, 25, 0, kind = "phone"),
+        )
+        val birthdays = listOf(
+            BirthdayEntity(1, "Мама", 21, 12, 1968, "Цветы и сертификат в спа", 3),
+            BirthdayEntity(2, "Сабина", 28, 12, 0, "", 3),
+            BirthdayEntity(3, "Дилшод", 2, 1, 1994),
+            BirthdayEntity(4, "Сестра", 14, 2, 1999, "Наушники"),
+            BirthdayEntity(5, "Тимур", 7, 12, 0),
+            BirthdayEntity(6, "Папа", 9, 4, 1965),
+        )
+        val created = ts(today.minusDays(3), 10)
+        val notes = listOf(
+            NoteEntity(1, "Оплатить газ", false, today.toEpochDay(), created),
+            NoteEntity(2, "Купить подарок маме", false, today.plusDays(1).toEpochDay(), created + 1),
+            NoteEntity(3, "Записаться к стоматологу", false, null, created + 2),
+            NoteEntity(4, "Продлить страховку авто", false, today.plusDays(5).toEpochDay(), created + 3),
+            NoteEntity(5, "Сдать показания счётчиков", true, today.minusDays(1).toEpochDay(), created + 4),
+            NoteEntity(6, "Вернуть книгу Азизу", false, today.minusDays(2).toEpochDay(), created + 5),
         )
         val settings = AppSettings(
             onboarded = true,
@@ -119,6 +144,8 @@ object SampleData {
             debts = debts,
             crypto = crypto,
             bills = bills,
+            birthdays = birthdays,
+            notes = notes,
         )
     }
 }

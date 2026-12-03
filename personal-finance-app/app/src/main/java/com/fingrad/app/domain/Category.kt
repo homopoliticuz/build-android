@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Redeem
+import androidx.compose.material.icons.rounded.RequestQuote
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.ShoppingCart
@@ -56,47 +57,48 @@ enum class Category(
     val pickable: Boolean = true,
 ) {
     // Expenses
-    BREAKFAST("breakfast", "Завтрак", Icons.Rounded.FreeBreakfast, Color(0xFFFFB300), false),
-    LUNCH("lunch", "Обед", Icons.Rounded.LunchDining, Color(0xFFFF7A00), false),
-    DINNER("dinner", "Ужин", Icons.Rounded.DinnerDining, Color(0xFFFF4D5E), false),
-    CAFE("cafe", "Кафе и кофе", Icons.Rounded.LocalCafe, Color(0xFFB86B34), false),
-    GROCERIES("groceries", "Продукты", Icons.Rounded.ShoppingCart, Color(0xFF16C47F), false),
-    TAXI("taxi", "Такси", Icons.Rounded.LocalTaxi, Color(0xFFFFC21A), false),
-    TRANSPORT("transport", "Транспорт", Icons.Rounded.DirectionsBus, Color(0xFF2F80ED), false),
-    FUEL("fuel", "Топливо", Icons.Rounded.LocalGasStation, Color(0xFF5C6BC0), false),
-    UTILITIES("utilities", "Коммунальные", Icons.Rounded.Bolt, Color(0xFF00BFA6), false),
-    INTERNET("internet", "Связь и интернет", Icons.Rounded.Wifi, Color(0xFF12C2E9), false),
-    RENT("rent", "Жильё", Icons.Rounded.Apartment, Color(0xFF3D5AFE), false),
-    HEALTH("health", "Здоровье", Icons.Rounded.MedicalServices, Color(0xFFFF3D71), false),
-    CLOTHES("clothes", "Одежда", Icons.Rounded.Checkroom, Color(0xFFD946EF), false),
-    FUN("fun", "Развлечения", Icons.Rounded.SportsEsports, Color(0xFF7B5CFF), false),
-    SUBSCRIPTIONS("subscriptions", "Подписки", Icons.Rounded.Subscriptions, Color(0xFFE91E63), false),
-    GIFTS("gifts", "Подарки", Icons.Rounded.CardGiftcard, Color(0xFFFF6FB5), false),
-    EDUCATION("education", "Обучение", Icons.Rounded.School, Color(0xFF1E88E5), false),
-    HOME("home", "Дом и быт", Icons.Rounded.Chair, Color(0xFFA47148), false),
-    BEAUTY("beauty", "Красота", Icons.Rounded.Spa, Color(0xFFF06292), false),
-    SPORT("sport", "Спорт", Icons.Rounded.FitnessCenter, Color(0xFF26A69A), false),
-    TRAVEL("travel", "Путешествия", Icons.Rounded.Flight, Color(0xFF00ACC1), false),
-    KIDS("kids", "Дети", Icons.Rounded.ChildCare, Color(0xFFFFA726), false),
+    BREAKFAST("breakfast", "Завтрак", Icons.Rounded.FreeBreakfast, Color(0xFFE9A23B), false),
+    LUNCH("lunch", "Обед", Icons.Rounded.LunchDining, Color(0xFFE0782F), false),
+    DINNER("dinner", "Ужин", Icons.Rounded.DinnerDining, Color(0xFFC4553D), false),
+    CAFE("cafe", "Кафе и кофе", Icons.Rounded.LocalCafe, Color(0xFF8A6450), false),
+    GROCERIES("groceries", "Продукты", Icons.Rounded.ShoppingCart, Color(0xFF3E9257), false),
+    TAXI("taxi", "Такси", Icons.Rounded.LocalTaxi, Color(0xFFE3B21C), false),
+    TRANSPORT("transport", "Транспорт", Icons.Rounded.DirectionsBus, Color(0xFF3B76B8), false),
+    FUEL("fuel", "Топливо", Icons.Rounded.LocalGasStation, Color(0xFF5D6B7D), false),
+    UTILITIES("utilities", "Коммунальные", Icons.Rounded.Bolt, Color(0xFF4F6D8F), false),
+    INTERNET("internet", "Связь и интернет", Icons.Rounded.Wifi, Color(0xFF178F9E), false),
+    RENT("rent", "Жильё", Icons.Rounded.Apartment, Color(0xFF7B5D47), false),
+    HEALTH("health", "Здоровье", Icons.Rounded.MedicalServices, Color(0xFFC94F5E), false),
+    CLOTHES("clothes", "Одежда", Icons.Rounded.Checkroom, Color(0xFF8E5B8C), false),
+    FUN("fun", "Развлечения", Icons.Rounded.SportsEsports, Color(0xFF5A6FB0), false),
+    SUBSCRIPTIONS("subscriptions", "Подписки", Icons.Rounded.Subscriptions, Color(0xFFB14E6E), false),
+    GIFTS("gifts", "Подарки", Icons.Rounded.CardGiftcard, Color(0xFFD6457A), false),
+    EDUCATION("education", "Обучение", Icons.Rounded.School, Color(0xFF3D6FA8), false),
+    HOME("home", "Дом и быт", Icons.Rounded.Chair, Color(0xFF9A7452), false),
+    BEAUTY("beauty", "Красота", Icons.Rounded.Spa, Color(0xFFC2668A), false),
+    SPORT("sport", "Спорт", Icons.Rounded.FitnessCenter, Color(0xFF2E8B7A), false),
+    TRAVEL("travel", "Путешествия", Icons.Rounded.Flight, Color(0xFF2A8FAE), false),
+    KIDS("kids", "Дети", Icons.Rounded.ChildCare, Color(0xFFDA8A35), false),
     PETS("pets", "Питомцы", Icons.Rounded.Pets, Color(0xFF8D6E63), false),
-    LOAN("loan", "Кредит", Icons.Rounded.AccountBalance, Color(0xFFEF5350), false),
-    OTHER_EXPENSE("other_expense", "Другое", Icons.Rounded.MoreHoriz, Color(0xFF90A4AE), false),
-    GOAL_PURCHASE("goal_purchase", "Покупка мечты", Icons.Rounded.Star, Color(0xFFFFB300), false, pickable = false),
-    DEBT_LEND("debt_lend", "Дал в долг", Icons.AutoMirrored.Rounded.CallMade, Color(0xFFFF8A65), false, transfer = true, pickable = false),
-    DEBT_REPAY("debt_repay", "Вернул долг", Icons.Rounded.Handshake, Color(0xFFFF7043), false, transfer = true, pickable = false),
+    LOAN("loan", "Кредит", Icons.Rounded.AccountBalance, Color(0xFFC8463D), false),
+    TAXES("taxes", "Налоги", Icons.Rounded.RequestQuote, Color(0xFF666B73), false),
+    OTHER_EXPENSE("other_expense", "Другое", Icons.Rounded.MoreHoriz, Color(0xFF878D96), false),
+    GOAL_PURCHASE("goal_purchase", "Покупка мечты", Icons.Rounded.Star, Color(0xFF0F8A9E), false, pickable = false),
+    DEBT_LEND("debt_lend", "Дал в долг", Icons.AutoMirrored.Rounded.CallMade, Color(0xFFC17D11), false, transfer = true, pickable = false),
+    DEBT_REPAY("debt_repay", "Вернул долг", Icons.Rounded.Handshake, Color(0xFFC17D11), false, transfer = true, pickable = false),
 
     // Income
-    SALARY("salary", "Зарплата", Icons.Rounded.Payments, Color(0xFF16C47F), true),
-    ADVANCE("advance", "Аванс", Icons.Rounded.Work, Color(0xFF00BFA6), true),
-    BONUS("bonus", "Премия", Icons.Rounded.EmojiEvents, Color(0xFFFFB300), true),
-    FREELANCE("freelance", "Подработка", Icons.Rounded.Laptop, Color(0xFF2F80ED), true),
-    GIFT_IN("gift_in", "Подарок", Icons.Rounded.Redeem, Color(0xFFFF6FB5), true),
-    CASHBACK("cashback", "Кэшбэк и проценты", Icons.Rounded.Percent, Color(0xFF7B5CFF), true),
-    SALE("sale", "Продажа", Icons.Rounded.Sell, Color(0xFFFF7A00), true),
-    OTHER_INCOME("other_income", "Другое", Icons.Rounded.AddCircle, Color(0xFF90A4AE), true),
-    DEBT_BORROW("debt_borrow", "Взял в долг", Icons.AutoMirrored.Rounded.CallReceived, Color(0xFF26C6DA), true, transfer = true, pickable = false),
-    DEBT_COLLECT("debt_collect", "Мне вернули долг", Icons.Rounded.Handshake, Color(0xFF00BFA6), true, transfer = true, pickable = false),
-    LOAN_IN("loan_in", "Получен кредит", Icons.Rounded.AccountBalance, Color(0xFF5C6BC0), true, transfer = true, pickable = false);
+    SALARY("salary", "Зарплата", Icons.Rounded.Payments, Color(0xFF1E9E5A), true),
+    ADVANCE("advance", "Аванс", Icons.Rounded.Work, Color(0xFF2BAE6B), true),
+    BONUS("bonus", "Премия", Icons.Rounded.EmojiEvents, Color(0xFF6DBE45), true),
+    FREELANCE("freelance", "Доп. доход", Icons.Rounded.Laptop, Color(0xFF0F7A4A), true),
+    GIFT_IN("gift_in", "Подарок", Icons.Rounded.Redeem, Color(0xFF0F7A4A), true),
+    CASHBACK("cashback", "Кэшбэк и проценты", Icons.Rounded.Percent, Color(0xFF0F7A4A), true),
+    SALE("sale", "Продажа", Icons.Rounded.Sell, Color(0xFF0F7A4A), true),
+    OTHER_INCOME("other_income", "Другое", Icons.Rounded.AddCircle, Color(0xFF0F7A4A), true),
+    DEBT_BORROW("debt_borrow", "Взял в долг", Icons.AutoMirrored.Rounded.CallReceived, Color(0xFFC17D11), true, transfer = true, pickable = false),
+    DEBT_COLLECT("debt_collect", "Мне вернули долг", Icons.Rounded.Handshake, Color(0xFFC17D11), true, transfer = true, pickable = false),
+    LOAN_IN("loan_in", "Получен кредит", Icons.Rounded.AccountBalance, Color(0xFFC8463D), true, transfer = true, pickable = false);
 
     companion object {
         private val byId = entries.associateBy { it.id }
@@ -105,8 +107,14 @@ enum class Category(
         val expensePickable = entries.filter { !it.income && it.pickable }
         val incomePickable = entries.filter { it.income && it.pickable }
 
-        /** Categories offered for regular bills. */
-        val billCategories = listOf(UTILITIES, INTERNET, RENT, SUBSCRIPTIONS, LOAN, EDUCATION, SPORT, HEALTH, KIDS, OTHER_EXPENSE)
+        /** Scheduled payments that live in their own sections, not in pocket money. */
+        val scheduled = setOf(UTILITIES, INTERNET, RENT, LOAN, TAXES, GOAL_PURCHASE)
+
+        /** Everyday ("pocket") spending categories, most frequent first. */
+        val pocket = listOf(
+            BREAKFAST, LUNCH, DINNER, CAFE, TAXI, GROCERIES, TRANSPORT, FUEL, CLOTHES, HEALTH,
+            FUN, GIFTS, HOME, BEAUTY, SPORT, KIDS, PETS, EDUCATION, TRAVEL, SUBSCRIPTIONS, OTHER_EXPENSE,
+        )
 
         val food = listOf(BREAKFAST, LUNCH, DINNER, CAFE)
     }

@@ -8,15 +8,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fingrad.app.data.FinanceData
 import com.fingrad.app.data.FinanceRepository
 import com.fingrad.app.data.db.BillEntity
+import com.fingrad.app.data.db.BirthdayEntity
+import com.fingrad.app.data.db.NoteEntity
 import com.fingrad.app.data.db.CryptoEntity
 import com.fingrad.app.data.db.DebtEntity
 import com.fingrad.app.data.db.GoalEntity
 import com.fingrad.app.data.db.LoanEntity
 import com.fingrad.app.data.db.TxEntity
 import com.fingrad.app.data.prefs.AppSettings
-import com.fingrad.app.domain.Category
-import com.fingrad.app.domain.Dates
-import com.fingrad.app.domain.TxSource
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,7 +24,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /** A short message for the snackbar, optionally with an undo action. */
 data class UiMessage(val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null)
@@ -50,8 +48,13 @@ interface FinanceActions {
     fun refreshPrices() {}
     fun saveBill(bill: BillEntity) {}
     fun deleteBill(bill: BillEntity) {}
-    fun payBill(billId: Long, amount: Long) {}
-    fun receivePay(isAdvance: Boolean, amount: Long) {}
+    fun payBill(billId: Long, amount: Long, period: Int) {}
+    fun createFund(title: String, amount: Long) {}
+    fun saveBirthday(b: BirthdayEntity) {}
+    fun deleteBirthday(b: BirthdayEntity) {}
+    fun saveNote(n: NoteEntity) {}
+    fun deleteNote(n: NoteEntity) {}
+    fun clearDoneNotes() {}
     fun saveSettings(settings: AppSettings) {}
     fun clearAll() {}
 }
@@ -76,7 +79,7 @@ class FinanceViewModel(private val repo: FinanceRepository) : ViewModel(), Finan
 
     override fun saveTx(tx: TxEntity) = launch {
         repo.saveTx(tx)
-        if (tx.id == 0L) say(if (tx.income) "Доход добавлен" else "Расход добавлен")
+        if (tx.id == 0L) say(if (tx.income) "Доход добавлен" else "Записано")
     }
 
     override fun deleteTx(tx: TxEntity) = launch {
@@ -88,26 +91,26 @@ class FinanceViewModel(private val repo: FinanceRepository) : ViewModel(), Finan
 
     override fun deleteGoal(goal: GoalEntity) = launch {
         repo.deleteGoal(goal)
-        say("Копилка удалена, деньги вернулись в баланс")
+        say("Удалено")
     }
 
     override fun deposit(goalId: Long, amount: Long) = launch {
         repo.deposit(goalId, amount)
-        say("Копилка пополнена")
+        say("Пополнено")
     }
 
     override fun withdraw(goalId: Long, amount: Long) = launch { repo.withdraw(goalId, amount) }
 
     override fun purchaseGoal(goalId: Long) = launch {
         repo.purchaseGoal(goalId)
-        say("Поздравляем с покупкой! 🎉")
+        say("Цель достигнута")
     }
 
     override fun saveLoan(loan: LoanEntity, creditToBalance: Boolean) = launch { repo.saveLoan(loan, creditToBalance) }
 
     override fun payLoan(loanId: Long, amount: Long) = launch {
         repo.payLoan(loanId, amount)
-        say("Платёж по кредиту внесён")
+        say("Платёж внесён")
     }
 
     override fun deleteLoan(loan: LoanEntity) = launch { repo.deleteLoan(loan) }
@@ -145,23 +148,25 @@ class FinanceViewModel(private val repo: FinanceRepository) : ViewModel(), Finan
 
     override fun deleteBill(bill: BillEntity) = launch { repo.deleteBill(bill) }
 
-    override fun payBill(billId: Long, amount: Long) = launch {
-        repo.payBill(billId, amount, Dates.period(LocalDate.now()))
-        say("Платёж оплачен ✓")
+    override fun payBill(billId: Long, amount: Long, period: Int) = launch {
+        repo.payBill(billId, amount, period)
+        say("Оплачено")
     }
 
-    override fun receivePay(isAdvance: Boolean, amount: Long) = launch {
-        repo.saveTx(
-            TxEntity(
-                amount = amount,
-                income = true,
-                category = if (isAdvance) Category.ADVANCE.id else Category.SALARY.id,
-                timestamp = System.currentTimeMillis(),
-                source = TxSource.MANUAL,
-            ),
-        )
-        say(if (isAdvance) "Аванс получен 💰" else "Зарплата получена 💰")
+    override fun createFund(title: String, amount: Long) = launch { repo.createFund(title, amount) }
+
+    override fun saveBirthday(b: BirthdayEntity) = launch { repo.saveBirthday(b) }
+
+    override fun deleteBirthday(b: BirthdayEntity) = launch { repo.deleteBirthday(b) }
+
+    override fun saveNote(n: NoteEntity) = launch { repo.saveNote(n) }
+
+    override fun deleteNote(n: NoteEntity) = launch {
+        repo.deleteNote(n)
+        _messages.tryEmit(UiMessage("Заметка удалена", "Вернуть") { launch { repo.saveNote(n) } })
     }
+
+    override fun clearDoneNotes() = launch { repo.clearDoneNotes() }
 
     override fun saveSettings(settings: AppSettings) = launch { repo.saveSettings(settings) }
 

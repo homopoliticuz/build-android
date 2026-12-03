@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.room.withTransaction
 import com.fingrad.app.data.db.AppDatabase
 import com.fingrad.app.data.db.BillEntity
+import com.fingrad.app.data.db.BirthdayEntity
+import com.fingrad.app.data.db.NoteEntity
 import com.fingrad.app.data.db.CryptoEntity
 import com.fingrad.app.data.db.DebtEntity
 import com.fingrad.app.data.db.GoalEntity
@@ -29,7 +31,13 @@ data class FinanceData(
     val debts: List<DebtEntity> = emptyList(),
     val crypto: List<CryptoEntity> = emptyList(),
     val bills: List<BillEntity> = emptyList(),
-)
+    val birthdays: List<BirthdayEntity> = emptyList(),
+    val notes: List<NoteEntity> = emptyList(),
+) {
+    /** Open-ended pots (target = 0) are savings funds, pots with a target are goals. */
+    val funds: List<GoalEntity> get() = goals.filter { it.target <= 0 }
+    val targets: List<GoalEntity> get() = goals.filter { it.target > 0 }
+}
 
 class FinanceRepository(
     private val db: AppDatabase,
@@ -44,6 +52,13 @@ class FinanceRepository(
         val debts: List<DebtEntity>,
     )
 
+    private data class Part2(
+        val crypto: List<CryptoEntity>,
+        val bills: List<BillEntity>,
+        val birthdays: List<BirthdayEntity>,
+        val notes: List<NoteEntity>,
+    )
+
     val data: Flow<FinanceData> = combine(
         combine(
             db.txDao().observeAll(),
@@ -52,11 +67,18 @@ class FinanceRepository(
             db.loanDao().observeAll(),
             db.debtDao().observeAll(),
         ) { tx, goals, ops, loans, debts -> Part(tx, goals, ops, loans, debts) },
-        db.cryptoDao().observeAll(),
-        db.billDao().observeAll(),
+        combine(
+            db.cryptoDao().observeAll(),
+            db.billDao().observeAll(),
+            db.birthdayDao().observeAll(),
+            db.noteDao().observeAll(),
+        ) { crypto, bills, birthdays, notes -> Part2(crypto, bills, birthdays, notes) },
         settingsRepo.settings,
-    ) { part, crypto, bills, settings ->
-        FinanceData(settings, part.tx, part.goals, part.ops, part.loans, part.debts, crypto, bills)
+    ) { part, part2, settings ->
+        FinanceData(
+            settings, part.tx, part.goals, part.ops, part.loans, part.debts,
+            part2.crypto, part2.bills, part2.birthdays, part2.notes,
+        )
     }
 
     private fun now() = System.currentTimeMillis()
@@ -80,6 +102,17 @@ class FinanceRepository(
     suspend fun deleteGoal(goal: GoalEntity) = db.withTransaction {
         if (goal.saved > 0) db.savingsOpDao().upsert(SavingsOpEntity(goalId = goal.id, amount = -goal.saved, timestamp = now()))
         db.goalDao().delete(goal)
+    }
+
+    /** Creates a savings fund (a pot without a target) holding [amount]. */
+    suspend fun createFund(title: String, amount: Long) = db.withTransaction {
+        val id = db.goalDao().upsert(
+            GoalEntity(title = title, target = 0, saved = 0, icon = "shield", color = 0, createdAt = now()),
+        )
+        if (amount > 0) {
+            db.savingsOpDao().upsert(SavingsOpEntity(goalId = id, amount = amount, timestamp = now()))
+            db.goalDao().get(id)?.let { db.goalDao().upsert(it.copy(saved = amount)) }
+        }
     }
 
     suspend fun deposit(goalId: Long, amount: Long) = db.withTransaction {
@@ -131,7 +164,7 @@ class FinanceRepository(
         db.txDao().upsert(
             TxEntity(
                 amount = amount, income = false, category = Category.LOAN.id,
-                note = loan.title, timestamp = now(), source = TxSource.LOAN,
+                note = loan.title, timestamp = now(), source = TxSource.LOAN, refId = loan.id,
             ),
         )
         val paid = loan.paidTotal + amount
@@ -213,11 +246,27 @@ class FinanceRepository(
         db.txDao().upsert(
             TxEntity(
                 amount = amount, income = false, category = bill.category,
-                note = bill.title, timestamp = now(), source = TxSource.BILL,
+                note = bill.title, timestamp = now(), source = TxSource.BILL, refId = bill.id,
             ),
         )
         db.billDao().upsert(bill.copy(lastPaidPeriod = period))
     }
+
+    // ---- Birthdays
+    suspend fun saveBirthday(b: BirthdayEntity) {
+        db.birthdayDao().upsert(b)
+    }
+
+    suspend fun deleteBirthday(b: BirthdayEntity) = db.birthdayDao().delete(b)
+
+    // ---- Planner
+    suspend fun saveNote(n: NoteEntity) {
+        db.noteDao().upsert(n)
+    }
+
+    suspend fun deleteNote(n: NoteEntity) = db.noteDao().delete(n)
+
+    suspend fun clearDoneNotes() = db.noteDao().clearDone()
 
     // ---- Everything
     suspend fun clearAll() {
@@ -229,6 +278,8 @@ class FinanceRepository(
             db.debtDao().clear()
             db.cryptoDao().clear()
             db.billDao().clear()
+            db.birthdayDao().clear()
+            db.noteDao().clear()
         }
         settingsRepo.clear()
     }

@@ -1,8 +1,7 @@
 package com.fingrad.app.ui.debts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,25 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Handshake
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.rounded.CallMade
+import androidx.compose.material.icons.automirrored.rounded.CallReceived
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,8 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,294 +39,227 @@ import com.fingrad.app.domain.Currency
 import com.fingrad.app.domain.Dates
 import com.fingrad.app.domain.Money
 import com.fingrad.app.ui.LocalToday
+import com.fingrad.app.ui.Section
+import com.fingrad.app.ui.components.ActionButton
 import com.fingrad.app.ui.components.AmountDialog
 import com.fingrad.app.ui.components.AmountField
-import com.fingrad.app.ui.components.Chip
+import com.fingrad.app.ui.components.AutoText
+import com.fingrad.app.ui.components.Bar
+import com.fingrad.app.ui.components.Caption
 import com.fingrad.app.ui.components.ConfirmDialog
 import com.fingrad.app.ui.components.DateField
-import com.fingrad.app.ui.components.EmptyState
-import com.fingrad.app.ui.components.FgCard
-import com.fingrad.app.ui.components.IconBadge
-import com.fingrad.app.ui.components.PillToggle
-import com.fingrad.app.ui.components.ProgressLine
-import com.fingrad.app.ui.components.SubScreen
+import com.fingrad.app.ui.components.FormSheet
+import com.fingrad.app.ui.components.GroupTitle
+import com.fingrad.app.ui.components.Hint
+import com.fingrad.app.ui.components.IconDot
+import com.fingrad.app.ui.components.InfoSheet
+import com.fingrad.app.ui.components.Panel
+import com.fingrad.app.ui.components.SectionScreen
+import com.fingrad.app.ui.components.Segmented
+import com.fingrad.app.ui.components.StatRow
 import com.fingrad.app.ui.components.TextInput
-import com.fingrad.app.ui.iso.IsoColumn
-import com.fingrad.app.ui.iso.IsoColumns
-import com.fingrad.app.ui.iso.lighten
+import com.fingrad.app.ui.iso.coinStack
 import com.fingrad.app.ui.theme.Palette
 import java.time.LocalDate
+import kotlin.math.max
 
-private sealed interface DebtDialog {
-    data class Edit(val debt: DebtEntity?, val iOwe: Boolean) : DebtDialog
-    data class Repay(val debt: DebtEntity) : DebtDialog
-    data class Delete(val debt: DebtEntity) : DebtDialog
-}
-
-private val avatarColors = listOf(Palette.Blue, Palette.Orange, Palette.Teal, Palette.Purple, Palette.Pink, Palette.Green)
+/** I owe: ochre. Owed to me: green, it is money that will come in. */
+private fun debtColor(iOwe: Boolean) = if (iOwe) Palette.Debts else Palette.Income
 
 @Composable
 fun DebtsScreen(data: FinanceData, actions: FinanceActions, onBack: () -> Unit) {
     val today = LocalToday.current
-    val cur = data.settings.currency
+    val currency = data.settings.currency
+    val overview = remember(data) { Analytics.overview(data) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var dialog by remember { mutableStateOf<DebtDialog?>(null) }
     val iOwe = tab == 0
-    val openIOwe = data.debts.filter { !it.closed && it.iOwe }.sumOf { Analytics.debtLeft(it) }
-    val openOwed = data.debts.filter { !it.closed && !it.iOwe }.sumOf { Analytics.debtLeft(it) }
-    val list = data.debts.filter { it.iOwe == iOwe }
-    val open = list.filter { !it.closed }
-    val closed = list.filter { it.closed }
+    val open = remember(data, tab) {
+        data.debts.filter { !it.closed && it.iOwe == iOwe }.sortedWith(compareBy({ it.dueDate == null }, { it.dueDate ?: 0 }))
+    }
+    val closed = remember(data, tab) { data.debts.filter { it.closed && it.iOwe == iOwe } }
+    var creating by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<DebtEntity?>(null) }
+    var openId by remember { mutableStateOf<Long?>(null) }
 
-    SubScreen(
-        "Долги", "Кому должны вы и кто должен вам", onBack,
-        if (iOwe) "Я занял" else "Я дал в долг", { dialog = DebtDialog.Edit(null, iOwe) },
-        if (iOwe) Palette.Red else Palette.Green,
-    ) {
+    SectionScreen(Section.DEBTS.title, Palette.Debts, onBack, onAdd = { creating = true }) {
         item {
-            FgCard(
-                Modifier
-                    .padding(horizontal = 20.dp)
-                    .fillMaxWidth(),
-            ) {
-                IsoColumns(
-                    listOf(
-                        IsoColumn("Я должен", openIOwe, Palette.Red, Money.compact(openIOwe)),
-                        IsoColumn("Мне должны", openOwed, Palette.Green, Money.compact(openOwed)),
-                    ),
-                    Modifier
-                        .fillMaxWidth()
-                        .height(170.dp),
-                )
-                val diff = openOwed - openIOwe
-                Text(
-                    when {
-                        diff > 0 -> "Вам должны больше на ${Money.format(diff, cur)}"
-                        diff < 0 -> "Вы должны больше на ${Money.format(-diff, cur)}"
-                        else -> "Баланс долгов нулевой"
-                    },
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (diff >= 0) Palette.Green else Palette.Red,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
+            Panel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Caption("Я должен")
+                        AutoText(Money.format(overview.iOwe, currency), color = Palette.Debts, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(10.dp))
+                        Caption("Мне должны")
+                        AutoText(Money.format(overview.owedToMe, currency), color = Palette.Income, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                    val m = max(1L, max(overview.iOwe, overview.owedToMe))
+                    Canvas(Modifier.size(width = 120.dp, height = 120.dp)) {
+                        val rx = size.width * 0.2f
+                        val baseY = size.height - rx * 0.6f
+                        val maxH = baseY - rx * 0.6f - 4f
+                        coinStack(Offset(size.width * 0.3f, baseY), rx, max(rx * 0.25f, maxH * overview.iOwe / m), Palette.Debts)
+                        coinStack(Offset(size.width * 0.72f, baseY), rx, max(rx * 0.25f, maxH * overview.owedToMe / m), Palette.Income)
+                    }
+                }
             }
         }
+        item { Segmented(listOf("Я должен", "Мне должны"), tab, { tab = it }) }
         item {
-            PillToggle(
-                listOf("Я должен", "Мне должны"), tab, { tab = it },
-                Modifier.padding(horizontal = 20.dp),
-                colors = listOf(Palette.Red, Palette.Green),
-            )
-        }
-        if (open.isEmpty()) {
-            item {
-                EmptyState(
-                    if (iOwe) "Вы никому не должны" else "Вам никто не должен",
-                    "Записывайте долги, чтобы не забыть, кто, сколько и до какого числа",
-                    art = { IconBadge(Icons.Rounded.Handshake, if (iOwe) Palette.Red else Palette.Green, size = 60.dp) },
-                )
+            Panel(padding = 6.dp) {
+                if (open.isEmpty()) Hint("Пусто")
+                open.forEach { d -> DebtRow(d, currency, today) { openId = d.id } }
             }
-        }
-        items(open, key = { it.id }) { d ->
-            DebtCard(
-                d, cur, today,
-                onRepay = { dialog = DebtDialog.Repay(d) },
-                onClose = { actions.repayDebt(d.id, Analytics.debtLeft(d)) },
-                onEdit = { dialog = DebtDialog.Edit(d, d.iOwe) },
-                onDelete = { dialog = DebtDialog.Delete(d) },
-            )
         }
         if (closed.isNotEmpty()) {
+            item { GroupTitle("Закрытые") }
             item {
-                Text(
-                    "Погашенные",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
-            }
-            items(closed, key = { it.id }) { d ->
-                FgCard(
-                    Modifier
-                        .padding(horizontal = 20.dp)
-                        .fillMaxWidth(),
-                    padding = 12.dp,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(d.person, 36)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(d.person, fontWeight = FontWeight.Bold)
-                            Text("${Money.format(d.amount, cur)} · погашен ✓", style = MaterialTheme.typography.bodySmall, color = Palette.Green)
-                        }
-                        TextButton(onClick = { dialog = DebtDialog.Delete(d) }) { Text("Убрать") }
-                    }
+                Panel(padding = 6.dp) {
+                    closed.take(10).forEach { d -> DebtRow(d, currency, today) { openId = d.id } }
                 }
             }
         }
     }
 
-    when (val d = dialog) {
-        is DebtDialog.Edit -> DebtEditor(d.debt, d.iOwe, cur, onSave = actions::saveDebt, onDismiss = { dialog = null })
-        is DebtDialog.Repay -> AmountDialog(
-            if (d.debt.iOwe) "Возвращаю: ${d.debt.person}" else "Мне вернул: ${d.debt.person}",
-            cur, { actions.repayDebt(d.debt.id, it) }, { dialog = null },
-            initial = Analytics.debtLeft(d.debt), max = Analytics.debtLeft(d.debt),
-            confirm = "Записать", accent = if (d.debt.iOwe) Palette.Red else Palette.Green,
-        )
-        is DebtDialog.Delete -> ConfirmDialog(
-            "Удалить запись о долге?", "${d.debt.person}: ${Money.format(d.debt.amount, cur)}", "Удалить",
-            { actions.deleteDebt(d.debt) }, { dialog = null }, destructive = true,
-        )
-        null -> Unit
+    if (creating) DebtForm(null, iOwe, currency, actions, onDismiss = { creating = false })
+    editing?.let { d -> DebtForm(d, d.iOwe, currency, actions, onDismiss = { editing = null }) }
+    openId?.let { id ->
+        val debt = data.debts.firstOrNull { it.id == id }
+        if (debt == null) {
+            openId = null
+        } else {
+            DebtSheet(
+                debt, currency, actions,
+                onEdit = {
+                    openId = null
+                    editing = debt
+                },
+                onDismiss = { openId = null },
+            )
+        }
     }
 }
 
 @Composable
-private fun Avatar(name: String, sizeDp: Int) {
-    val color = avatarColors[(name.hashCode() and 0x7fffffff) % avatarColors.size]
-    Box(
-        Modifier
-            .size(sizeDp.dp)
-            .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(color.lighten(0.2f), color))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(name.trim().take(1).uppercase().ifEmpty { "?" }, color = Color.White, fontWeight = FontWeight.Black, fontSize = (sizeDp * 0.45f).sp)
-    }
-}
-
-@Composable
-private fun DebtCard(
-    d: DebtEntity,
-    cur: Currency,
-    today: LocalDate,
-    onRepay: () -> Unit,
-    onClose: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-) {
+private fun DebtRow(d: DebtEntity, currency: Currency, today: LocalDate, onClick: () -> Unit) {
     val left = Analytics.debtLeft(d)
-    val color = if (d.iOwe) Palette.Red else Palette.Green
     val due = d.dueDate?.let { Dates.toDate(it) }
-    val overdue = due != null && due.isBefore(today)
-    var menu by remember { mutableStateOf(false) }
-    FgCard(
+    val late = !d.closed && due != null && due.isBefore(today)
+    val color = if (d.closed) MaterialTheme.colorScheme.onSurfaceVariant else debtColor(d.iOwe)
+    Row(
         Modifier
-            .padding(horizontal = 20.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(d.person, 46)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(d.person, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        IconDot(if (d.iOwe) Icons.AutoMirrored.Rounded.CallReceived else Icons.AutoMirrored.Rounded.CallMade, color)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(d.person, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (d.note.isNotBlank()) d.note else "с ${Dates.dayMonth(Dates.toDate(d.createdAt), today)}",
+                    if (d.closed) "Закрыт" else Money.format(left, currency),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (d.closed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (!d.closed) {
+                Text(
+                    when {
+                        due == null -> d.note.ifBlank { "Без срока" }
+                        late -> "Просрочен · ${Dates.dayShort(due)}"
+                        else -> "До ${Dates.dayMonth(due, today)}"
+                    },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (late) Palette.Red else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Ещё") }
-                DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("Изменить") }, onClick = {
-                        menu = false
-                        onEdit()
-                    })
-                    DropdownMenuItem(text = { Text("Удалить", color = Palette.Red) }, onClick = {
-                        menu = false
-                        onDelete()
-                    })
+                if (d.returned > 0) {
+                    Spacer(Modifier.height(6.dp))
+                    Bar(d.returned.toFloat() / d.amount, color, height = 4.dp)
                 }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(Money.format(left, cur), fontSize = 26.sp, fontWeight = FontWeight.Black, color = color, modifier = Modifier.weight(1f), maxLines = 1)
-            if (due != null) Chip(if (overdue) "Просрочен с ${Dates.dayMonth(due, today)}" else "до ${Dates.dayMonth(due, today)}", if (overdue) Palette.Red else Palette.Blue)
-        }
-        if (d.returned > 0) {
-            Spacer(Modifier.height(6.dp))
-            ProgressLine(d.returned.toFloat() / d.amount, color)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Возвращено ${Money.format(d.returned, cur)} из ${Money.format(d.amount, cur)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onRepay, modifier = Modifier.weight(1f)) { Text("Часть", fontWeight = FontWeight.Bold) }
-            Button(onClick = onClose, colors = ButtonDefaults.buttonColors(containerColor = color), modifier = Modifier.weight(1.4f)) {
-                Text(if (d.iOwe) "Вернул всё" else "Мне вернули", fontWeight = FontWeight.ExtraBold)
             }
         }
     }
 }
 
 @Composable
-private fun DebtEditor(
-    debt: DebtEntity?,
-    iOwe: Boolean,
-    cur: Currency,
-    onSave: (DebtEntity) -> Unit,
-    onDismiss: () -> Unit,
-) {
+private fun DebtSheet(d: DebtEntity, currency: Currency, actions: FinanceActions, onEdit: () -> Unit, onDismiss: () -> Unit) {
+    val today = LocalToday.current
+    val left = Analytics.debtLeft(d)
+    val color = debtColor(d.iOwe)
+    var paying by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    InfoSheet(d.person, onDismiss, onEdit = onEdit, onDelete = { deleting = true }) {
+        Caption(if (d.iOwe) "Я должен" else "Мне должны")
+        AutoText(Money.format(left, currency), color = color, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Bar(if (d.amount > 0) d.returned.toFloat() / d.amount else 0f, color)
+        StatRow(
+            "Сумма" to Money.format(d.amount, currency),
+            "Срок" to (d.dueDate?.let { Dates.dayMonth(Dates.toDate(it), today) } ?: "—"),
+        )
+        if (d.note.isNotBlank()) Text(d.note, style = MaterialTheme.typography.bodyMedium)
+        if (!d.closed) {
+            ActionButton(if (d.iOwe) "Вернул" else "Мне вернули", color, { paying = true }, Modifier.fillMaxWidth())
+        }
+    }
+    if (paying) {
+        AmountDialog(
+            if (d.iOwe) "Вернул" else "Мне вернули", currency,
+            onConfirm = { actions.repayDebt(d.id, it) },
+            onDismiss = { paying = false },
+            initial = left,
+            max = left,
+            accent = color,
+        )
+    }
+    if (deleting) {
+        ConfirmDialog(
+            "Удалить долг?", d.person, "Удалить",
+            onConfirm = {
+                actions.deleteDebt(d)
+                onDismiss()
+            },
+            onDismiss = { deleting = false },
+            destructive = true,
+        )
+    }
+}
+
+@Composable
+private fun DebtForm(debt: DebtEntity?, iOweDefault: Boolean, currency: Currency, actions: FinanceActions, onDismiss: () -> Unit) {
+    var iOwe by rememberSaveable { mutableStateOf(debt?.iOwe ?: iOweDefault) }
     var person by rememberSaveable { mutableStateOf(debt?.person ?: "") }
     var amount by rememberSaveable { mutableStateOf(Money.toInput(debt?.amount ?: 0)) }
+    var due by remember { mutableStateOf(debt?.dueDate?.let { Dates.toDate(it) }) }
     var note by rememberSaveable { mutableStateOf(debt?.note ?: "") }
-    var due by rememberSaveable { mutableStateOf(debt?.dueDate?.let { Dates.toDate(it) }) }
-    var affects by rememberSaveable { mutableStateOf(debt?.affectsBalance ?: true) }
     val value = Money.parse(amount) ?: 0
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                if (debt != null) "Изменить долг" else if (iOwe) "Я занял деньги" else "Я дал в долг",
-                fontWeight = FontWeight.ExtraBold,
+    FormSheet(
+        title = debt?.person ?: "Новый долг",
+        accent = debtColor(iOwe),
+        confirm = "Сохранить",
+        enabled = person.isNotBlank() && value > 0,
+        onConfirm = {
+            val base = debt ?: DebtEntity(person = "", amount = 0, iOwe = iOwe, affectsBalance = false, createdAt = System.currentTimeMillis())
+            actions.saveDebt(
+                base.copy(
+                    person = person.trim(),
+                    amount = value,
+                    iOwe = iOwe,
+                    dueDate = due?.let { Dates.startOf(it) },
+                    note = note.trim(),
+                    closed = base.returned >= value,
+                ),
             )
         },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextInput(person, { person = it.take(40) }, if (iOwe) "У кого занял" else "Кому дал")
-                AmountField(amount, { amount = it }, "Сумма", cur)
-                DateField(due, { due = it }, "Вернуть до (необязательно)")
-                TextInput(note, { note = it.take(60) }, "Комментарий")
-                if (debt == null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(affects, { affects = it })
-                        Text(
-                            if (iOwe) "Деньги поступили в мой баланс" else "Деньги ушли из моего баланса",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val base = debt ?: DebtEntity(person = "", amount = 0, iOwe = iOwe, affectsBalance = affects, createdAt = System.currentTimeMillis())
-                    onSave(
-                        base.copy(
-                            person = person.trim(),
-                            amount = value,
-                            note = note.trim(),
-                            dueDate = due?.let { Dates.startOf(it) },
-                            closed = base.returned >= value,
-                        ),
-                    )
-                    onDismiss()
-                },
-                enabled = person.isNotBlank() && value > 0,
-                colors = ButtonDefaults.buttonColors(containerColor = if (iOwe) Palette.Red else Palette.Green),
-            ) { Text("Сохранить", fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
-    )
+        onDismiss = onDismiss,
+    ) {
+        if (debt == null) Segmented(listOf("Я должен", "Мне должны"), if (iOwe) 0 else 1, { iOwe = it == 0 })
+        TextInput(person, { person = it.take(40) }, if (iOwe) "Кому" else "Кто")
+        AmountField(amount, { amount = it }, "Сумма", currency)
+        DateField(due, { due = it }, "Вернуть до")
+        TextInput(note, { note = it.take(80) }, "Заметка")
+    }
 }

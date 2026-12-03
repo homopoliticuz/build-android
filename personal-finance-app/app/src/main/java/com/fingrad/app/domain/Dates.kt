@@ -21,6 +21,10 @@ object Dates {
         return d.atTime(now).atZone(zone).toInstant().toEpochMilli()
     }
 
+    /** Timestamp for an entry dated [date]: the current moment for today, midday for other days. */
+    fun stamp(date: LocalDate, today: LocalDate): Long =
+        if (date == today) System.currentTimeMillis() else startOf(date) + 12 * 3600_000L
+
     fun clampDay(ym: YearMonth, day: Int): LocalDate = ym.atDay(day.coerceIn(1, ym.lengthOfMonth()))
 
     private val monthsNom = listOf(
@@ -56,6 +60,12 @@ object Dates {
         else -> dayMonth(d, today)
     }
 
+    /** "5 декабря" for a day and month without a year. */
+    fun dayMonthOf(day: Int, month: Int): String = "$day ${monthsGen[month - 1]}"
+
+    /** "5 дек". */
+    fun dayShort(d: LocalDate): String = "${d.dayOfMonth} ${monthsShort[d.monthValue - 1]}"
+
     fun short(d: LocalDate): String = "%02d.%02d.%d".format(d.dayOfMonth, d.monthValue, d.year)
 
     fun time(ts: Long): String {
@@ -65,6 +75,7 @@ object Dates {
 
     fun daysWord(n: Int): String = plural(n, "день", "дня", "дней")
     fun monthsWord(n: Int): String = plural(n, "месяц", "месяца", "месяцев")
+    fun yearsWord(n: Int): String = plural(n, "год", "года", "лет")
     fun timesWord(n: Int): String = plural(n, "раз", "раза", "раз")
 
     fun plural(n: Int, one: String, few: String, many: String): String {

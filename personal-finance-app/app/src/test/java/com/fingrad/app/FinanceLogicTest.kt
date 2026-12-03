@@ -54,4 +54,27 @@ class FinanceLogicTest {
         val today = Analytics.today(d, SampleData.today)
         assertTrue(today.allowance > 0 && today.allowance % 100 == 0L)
     }
+
+    @Test fun yearlyBillCountsOnlyInItsMonth() {
+        val tax = com.fingrad.app.data.db.BillEntity(1, "Налог", 100_00, Category.TAXES.id, 15, 0, kind = "tax", dueMonth = 3)
+        val inMarch = Analytics.billStatus(tax, java.time.LocalDate.of(2026, 3, 10))
+        assertTrue(inMarch.thisMonth && !inMarch.paid && inMarch.daysLeft == 5)
+        val inMay = Analytics.billStatus(tax, java.time.LocalDate.of(2026, 5, 10))
+        assertTrue(!inMay.thisMonth && inMay.overdue)
+    }
+
+    @Test fun nextBirthdayWrapsToNextYear() {
+        val b = com.fingrad.app.data.db.BirthdayEntity(1, "Дилшод", 2, 1, 1994)
+        val info = Analytics.nextBirthday(b, java.time.LocalDate.of(2026, 12, 30))
+        assertEquals(java.time.LocalDate.of(2027, 1, 2), info.next)
+        assertEquals(3, info.daysLeft)
+        assertEquals(33, info.turns)
+    }
+
+    @Test fun remindersCoverBirthdaysNotesAndBills() {
+        val titles = com.fingrad.app.notify.Reminders.collect(SampleData.build(), SampleData.today).map { it.title }
+        assertTrue(titles.toString(), "День рождения: Мама" in titles)
+        assertTrue(titles.toString(), "Планер" in titles)
+        assertTrue(titles.toString(), "Оплатить: Холодная вода" in titles)
+    }
 }
